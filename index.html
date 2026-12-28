@@ -1,183 +1,234 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Truy Tìm Kho Báu</title>
-    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>1546-1868</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Archivo:wght@500;600;700&display=swap" rel="stylesheet" />
     <style>
-        * { 
-            margin: 0; padding: 0; box-sizing: border-box; 
-            font-family: 'Quicksand', sans-serif; 
-            -webkit-tap-highlight-color: transparent; 
+      :root{
+        color-scheme: light dark;
+        --bg:#f2f2ef;
+        --ink:#141412;
+        --muted:rgba(20,20,18,.14);
+        --faint:rgba(20,20,18,.07);
+        --accent:#e63b12;
+        --glow:rgba(230,59,18,.14);
+        --panel:rgba(255,255,255,.55);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0b0b0c;
+          --ink:#f4f2ec;
+          --muted:rgba(244,242,236,.16);
+          --faint:rgba(244,242,236,.07);
+          --accent:#ff4d1c;
+          --glow:rgba(255,77,28,.18);
+          --panel:rgba(255,255,255,.03);
         }
-        
-        body { 
-            background-color: #0f172a; 
-            color: #fff; 
-            height: 100vh; 
-            overflow: hidden; 
-            position: relative; 
-        }
+      }
+      *{box-sizing:border-box}
+      html,body{height:100%}
+      body{
+        margin:0;
+        overflow:hidden;
+        background:var(--bg);
+        color:var(--ink);
+        font-family:"Archivo",system-ui,sans-serif;
+        padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+        -webkit-font-smoothing:antialiased;
+      }
 
-        #darkness {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: black; 
-            z-index: 10;
-            pointer-events: none; /* Để bấm xuyên qua bóng tối */
-            transition: opacity 0.5s ease;
-        }
+      /* dotted field + soft light that follows the pointer */
+      .stage{
+        position:relative;
+        overflow:clip;
+        min-height:100svh;
+        display:grid;
+        place-items:center;
+        isolation:isolate;
+        background:
+          radial-gradient(560px 360px at var(--mx,50%) var(--my,46%), var(--glow), transparent 68%),
+          radial-gradient(var(--muted) 1px, transparent 1.4px);
+        background-size:auto, 26px 26px;
+        background-position:center, center;
+      }
+      /* vignette so the dot field fades at the edges */
+      .stage::before{
+        content:"";
+        position:absolute; inset:0; z-index:0;
+        background:radial-gradient(ellipse 90% 80% at 50% 50%, transparent 45%, var(--bg) 100%);
+        pointer-events:none;
+      }
+      /* concentric rings behind the code */
+      .rings{
+        position:absolute; z-index:0;
+        width:min(118vmin,880px); aspect-ratio:1;
+        border:1px solid var(--faint); border-radius:50%;
+        transform:translate(calc(var(--px,0)* -10px), calc(var(--py,0)* -10px));
+        transition:transform .6s cubic-bezier(.2,.8,.2,1);
+      }
+      .rings::before,.rings::after{
+        content:""; position:absolute; border-radius:50%;
+        border:1px solid var(--faint);
+      }
+      .rings::before{inset:13%}
+      .rings::after{inset:27%; border-style:dashed; animation:spin 90s linear infinite}
+      @keyframes spin{to{transform:rotate(360deg)}}
 
-        #hint {
-            position: fixed; top: 12%; left: 50%; transform: translateX(-50%);
-            color: rgba(255,255,255,0.9); font-size: 1.1rem; z-index: 20;
-            pointer-events: none; text-align: center; width: 90%;
-            font-weight: 700; text-shadow: 0 0 10px rgba(0,0,0,0.8);
-            transition: opacity 0.3s;
-        }
+      /* corner registration marks */
+      .corner{position:absolute; z-index:2; width:22px; height:22px; opacity:.55}
+      .corner::before,.corner::after{content:""; position:absolute; background:var(--ink)}
+      .corner::before{left:50%; top:0; width:1px; height:100%}
+      .corner::after{top:50%; left:0; height:1px; width:100%}
+      .c1{top:26px; left:26px}.c2{top:26px; right:26px}
+      .c3{bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))); left:26px}
+      .c4{bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))); right:26px}
 
-        #treasure {
-            position: absolute;
-            font-size: 4rem; 
-            z-index: 5; 
-            cursor: pointer;
-            transition: top 0.7s ease-in-out, left 0.7s ease-in-out, transform 0.3s ease;
-            filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.8));
-            transform: translate(-50%, -50%);
-        }
+      .card{
+        position:relative; z-index:1;
+        text-align:center;
+        padding:clamp(28px,6vw,64px) clamp(16px,4vw,72px);
+        transform:
+          perspective(900px)
+          rotateX(calc(var(--py,0)* -4deg))
+          rotateY(calc(var(--px,0)* 5deg))
+          translate(calc(var(--px,0)* 8px), calc(var(--py,0)* 8px));
+        transition:transform .5s cubic-bezier(.2,.8,.2,1);
+        will-change:transform;
+      }
+      .rule{
+        height:1px; margin:0 auto;
+        background:linear-gradient(90deg,transparent,var(--muted) 18%,var(--muted) 82%,transparent);
+        transform-origin:center;
+        animation:rule 1.1s cubic-bezier(.2,.8,.2,1) both;
+      }
+      .rule.top{margin-bottom:clamp(22px,4.5vw,44px)}
+      .rule.bottom{margin-top:clamp(22px,4.5vw,44px); animation-delay:.15s}
+      @keyframes rule{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
 
-        /* Giao diện Thẻ xác nhận (Modal) */
-        #modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(15, 23, 42, 0.85); /* Nền mờ */
-            z-index: 50; 
-            display: none; /* Ẩn mặc định */
-            align-items: center; justify-content: center;
-            opacity: 0; transition: opacity 0.4s ease;
-        }
+      h1{
+        margin:0;
+        font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+        font-weight:300;
+        font-size:clamp(2.9rem,14.2vw,13rem);
+        line-height:1;
+        letter-spacing:.015em;
+        white-space:nowrap;
+        cursor:pointer;
+        user-select:none;
+        -webkit-tap-highlight-color:transparent;
+        text-shadow:0 18px 60px var(--glow);
+      }
+      h1 .d{
+        display:inline-block;
+        animation:rise .5s cubic-bezier(.16,1,.3,1) both;
+        animation-delay:calc(var(--i)*38ms + 60ms);
+      }
+      @keyframes rise{
+        from{opacity:0; transform:translateY(.42em); filter:blur(10px)}
+        to{opacity:1; transform:translateY(0); filter:blur(0)}
+      }
+      h1 .hyphen{
+        color:var(--accent);
+        font-weight:500;
+        animation:rise .5s cubic-bezier(.16,1,.3,1) both, pulse 2.6s ease-in-out 1s infinite;
+        animation-delay:calc(var(--i)*38ms + 60ms), 1s;
+      }
+      @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 
-        .modal-card {
-            background: #ffffff; 
-            padding: 35px 25px; 
-            border-radius: 24px;
-            text-align: center; 
-            width: 85%; max-width: 340px; 
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-            transform: scale(0.8); 
-            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
+      /* barcode strip derived from the digits themselves */
+      .bars{
+        display:flex; align-items:stretch; justify-content:center;
+        gap:clamp(3px,.7vw,6px);
+        height:clamp(26px,4.5vw,44px);
+        margin-top:clamp(20px,4vw,38px);
+        animation:fade .6s ease .35s both;
+      }
+      .bars i{display:block; background:var(--ink); opacity:.82; border-radius:1px}
+      .bars i.hot{background:var(--accent); opacity:1}
+      @keyframes fade{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
 
-        .modal-card h2 {
-            color: #1e293b;
-            font-size: 1.4rem;
-            margin: 15px 0 25px 0;
-        }
+      h1.copied .d{color:var(--accent); transition:color .25s ease}
 
-        #ok-btn {
-            background: linear-gradient(135deg, #3b82f6, #2563eb);
-            color: white; border: none; padding: 14px;
-            border-radius: 50px; font-size: 1.2rem; font-weight: bold; 
-            width: 100%; cursor: pointer; 
-            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-
-        #ok-btn:active {
-            transform: scale(0.95);
-            box-shadow: 0 2px 10px rgba(59, 130, 246, 0.6);
-        }
+      @media (prefers-reduced-motion: reduce){
+        *,*::before,*::after{animation:none !important; transition:none !important}
+      }
     </style>
-</head>
-<body>
-    
-    <div id="hint">Kho báu đang trôi lơ lửng ở đâu đó...<br>Bia hãy ấn vào màn hình để mở đèn tìm kho báu. <br>Thấy thì ấn nhanh vào kho báu để mở!</div>
-    
-    <div id="darkness"></div>
+  </head>
+  <body>
+    <main class="stage" id="stage">
+      <div class="rings" aria-hidden="true"></div>
+      <span class="corner c1" aria-hidden="true"></span>
+      <span class="corner c2" aria-hidden="true"></span>
+      <span class="corner c3" aria-hidden="true"></span>
+      <span class="corner c4" aria-hidden="true"></span>
 
-    <div id="treasure">🎁</div>
-
-    <div id="modal-overlay">
-        <div class="modal-card">
-            <div style="font-size: 4rem; filter: drop-shadow(0 5px 10px rgba(0,0,0,0.1));">💎</div>
-            <h2>Bia muốn giữ kho báu này không?</h2>
-            <button id="ok-btn">OK GIỮ LUÔN ĐÊ</button>
-        </div>
-    </div>
+      <div class="card">
+        <div class="rule top" aria-hidden="true"></div>
+        <h1 id="code" aria-label="1546-1868"><span class="d" style="--i:0">1</span><span class="d" style="--i:1">5</span><span class="d" style="--i:2">4</span><span class="d" style="--i:3">6</span><span class="d hyphen" style="--i:4">-</span><span class="d" style="--i:5">1</span><span class="d" style="--i:6">8</span><span class="d" style="--i:7">6</span><span class="d" style="--i:8">8</span></h1>
+        <div class="bars" id="bars" aria-hidden="true"></div>
+        <div class="rule bottom" aria-hidden="true"></div>
+      </div>
+    </main>
 
     <script>
-        const darkness = document.getElementById('darkness');
-        const treasure = document.getElementById('treasure');
-        const hint = document.getElementById('hint');
-        const modalOverlay = document.getElementById('modal-overlay');
-        const modalCard = document.querySelector('.modal-card');
-        let isFound = false;
+      (function () {
+        var stage = document.getElementById('stage');
+        var code = document.getElementById('code');
+        var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        // --- Logic Đèn Pin ---
-        function updateFlashlight(x, y) {
-            if (isFound) return;
-            darkness.style.background = `radial-gradient(circle at ${x}px ${y}px, transparent 0%, rgba(0,0,0,0.6) 70px, rgba(0,0,0,0.95) 140px, black 180px)`;
+        // Barcode: each digit becomes a run of bars whose widths come from the digit.
+        var digits = '15461868';
+        var bars = document.getElementById('bars');
+        for (var i = 0; i < digits.length; i++) {
+          var n = parseInt(digits[i], 10);
+          var widths = [1 + (n % 3), 1, 2 + ((n * 7) % 4), 1];
+          for (var j = 0; j < widths.length; j++) {
+            var bar = document.createElement('i');
+            bar.style.width = widths[j] + 'px';
+            if (i === 3 && j === widths.length - 1) bar.className = 'hot';
+            bars.appendChild(bar);
+          }
         }
 
-        updateFlashlight(window.innerWidth / 2, -500);
-
-        window.addEventListener('touchmove', (e) => {
-            const touch = e.touches[0];
-            updateFlashlight(touch.clientX, touch.clientY);
-        });
-
-        window.addEventListener('mousemove', (e) => {
-            updateFlashlight(e.clientX, e.clientY);
-        });
-
-        // --- Logic Kho Báu Trôi Lơ Lửng ---
-        function moveTreasure() {
-            if (isFound) return;
-            
-            const maxX = window.innerWidth;
-            const maxY = window.innerHeight;
-            
-            const randomX = Math.max(50, Math.floor(Math.random() * (maxX - 50)));
-            const randomY = Math.max(100, Math.floor(Math.random() * (maxY - 100)));
-
-            treasure.style.left = `${randomX}px`;
-            treasure.style.top = `${randomY}px`;
+        if (!reduced) {
+          var raf = null;
+          stage.addEventListener('pointermove', function (e) {
+            if (raf) return;
+            raf = requestAnimationFrame(function () {
+              raf = null;
+              var x = e.clientX / window.innerWidth;
+              var y = e.clientY / window.innerHeight;
+              stage.style.setProperty('--mx', (x * 100) + '%');
+              stage.style.setProperty('--my', (y * 100) + '%');
+              stage.style.setProperty('--px', (x - 0.5).toFixed(3));
+              stage.style.setProperty('--py', (y - 0.5).toFixed(3));
+            });
+          });
+          stage.addEventListener('pointerleave', function () {
+            stage.style.setProperty('--px', '0');
+            stage.style.setProperty('--py', '0');
+          });
         }
 
-        moveTreasure();
-        setInterval(moveTreasure, 900);
-
-        // --- Logic Khi Bấm Trúng Kho Báu ---
-        function openTreasure() {
-            if (isFound) return;
-            isFound = true;
-            
-            // Xóa bóng tối và ẩn các thành phần cũ
-            darkness.style.opacity = '0';
-            hint.style.opacity = '0';
-            treasure.style.display = 'none'; // Ẩn icon hộp quà đang bay
-            
-            // Hiện bảng xác nhận (Modal)
-            modalOverlay.style.display = 'flex';
-            setTimeout(() => {
-                modalOverlay.style.opacity = '1';
-                modalCard.style.transform = 'scale(1)'; // Hiệu ứng nảy lên
-            }, 50);
-        }
-
-        treasure.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            openTreasure();
+        // Tap / click the code to copy it; the digits flash accent as confirmation.
+        code.addEventListener('click', function () {
+          function flash() {
+            code.classList.add('copied');
+            setTimeout(function () { code.classList.remove('copied'); }, 650);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText('1546-1868').then(flash, flash);
+          } else {
+            flash();
+          }
         });
-        
-        treasure.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            openTreasure();
-        });
-
-        // --- Logic Nút OK ---
-        document.getElementById('ok-btn').addEventListener('click', () => {
-            window.location.href = 'https://zalo.me/0583701111';
-        });
+      })();
     </script>
-</body>
+  </body>
 </html>
